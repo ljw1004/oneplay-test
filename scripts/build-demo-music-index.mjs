@@ -46,17 +46,22 @@ if (!objectId.test(mediaCommit ?? '') || !outputPath) {
 const root = await readTree(mediaCommit);
 const music = root.find(entry => entry.path === 'Music' && entry.type === 'tree');
 if (!music || !objectId.test(music.sha)) throw new Error('The commit must contain a Music directory');
-if (!root.some(entry => entry.path === 'credits.txt' && isRegularFile(entry) && entry.size > 0)) {
+const credits = root.find(entry => entry.path === 'credits.txt' && isRegularFile(entry) && entry.size > 0);
+if (!credits || !objectId.test(credits.sha)) throw new Error('The commit must contain a nonempty credits.txt file');
+const creditsBlob = await github(`blobs/${credits.sha}`);
+if (creditsBlob.encoding !== 'base64' || typeof creditsBlob.content !== 'string' ||
+    !Buffer.from(creditsBlob.content, 'base64').toString('utf8').trim()) {
     throw new Error('The commit must contain a nonempty credits.txt file');
 }
 const spellings = new Map();
 const paths = new Set();
+const folders = new Set();
 const tracks = [];
 for (const entry of await readTree(`${music.sha}?recursive=1`)) {
     if (!isRegularFile(entry) || !/\.mp3$/i.test(entry.path)) continue;
     const { path, size: bytes, sha: blob } = entry;
     recordPath(path, spellings);
-    if (!Number.isSafeInteger(bytes) || bytes <= 0 || !objectId.test(blob) || paths.has(path)) {
+    if (!Number.isSafeInteger(bytes) || bytes <= 0 || !objectId.test(blob) || paths.has(path) || folders.has(path)) {
         throw new Error(`Invalid MP3 entry ${JSON.stringify(path)}`);
     }
     // The Git LFS pointer spec limits pointers to fewer than 1,024 bytes.
@@ -67,6 +72,12 @@ for (const entry of await readTree(`${music.sha}?recursive=1`)) {
         if (/^version https:\/\/(git-lfs|hawser)\.github\.com\/spec\/v1[\r\n]/.test(content)) {
             throw new Error(`Demo tracks must be regular Git blobs: ${JSON.stringify(path)}`);
         }
+    }
+    // Also reject contradictory API/fixture rows before either consumer sees them.
+    for (let end = path.indexOf('/'); end >= 0; end = path.indexOf('/', end + 1)) {
+        const parent = path.slice(0, end);
+        if (paths.has(parent)) throw new Error(`Track is also a folder: ${JSON.stringify(parent)}`);
+        folders.add(parent);
     }
     paths.add(path);
     tracks.push({ path, bytes, blob });
