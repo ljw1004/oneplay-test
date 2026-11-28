@@ -1,6 +1,14 @@
 OnePlay demo library credits
 ============================
 
+Audiobooks
+----------
+
+Alice's Adventures in Wonderland by Lewis Carroll, read by Peter Yearsley for LibriVox.
+https://librivox.org/900
+LibriVox dedicated this recording to the public domain and confirms its public-domain status in the United States.
+https://librivox.org/pages/public-domain/
+
 Classical music
 ---------------
 
