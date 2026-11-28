@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'Music/**'
-      - 'credits.txt'
+      - 'LICENSE'
       - 'scripts/build-demo-music-index.mjs'
       - '.github/workflows/publish-demo-music.yml'
   workflow_dispatch:

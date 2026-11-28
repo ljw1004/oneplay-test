@@ -46,12 +46,12 @@ if (!objectId.test(mediaCommit ?? '') || !outputPath) {
 const root = await readTree(mediaCommit);
 const music = root.find(entry => entry.path === 'Music' && entry.type === 'tree');
 if (!music || !objectId.test(music.sha)) throw new Error('The commit must contain a Music directory');
-const credits = root.find(entry => entry.path === 'credits.txt' && isRegularFile(entry) && entry.size > 0);
-if (!credits || !objectId.test(credits.sha)) throw new Error('The commit must contain a nonempty credits.txt file');
-const creditsBlob = await github(`blobs/${credits.sha}`);
-if (creditsBlob.encoding !== 'base64' || typeof creditsBlob.content !== 'string' ||
-    !Buffer.from(creditsBlob.content, 'base64').toString('utf8').trim()) {
-    throw new Error('The commit must contain a nonempty credits.txt file');
+const license = root.find(entry => entry.path === 'LICENSE' && isRegularFile(entry) && entry.size > 0);
+if (!license || !objectId.test(license.sha)) throw new Error('The commit must contain a nonempty LICENSE file');
+const licenseBlob = await github(`blobs/${license.sha}`);
+if (licenseBlob.encoding !== 'base64' || typeof licenseBlob.content !== 'string' ||
+    !Buffer.from(licenseBlob.content, 'base64').toString('utf8').trim()) {
+    throw new Error('The commit must contain a nonempty LICENSE file');
 }
 const spellings = new Map();
 const paths = new Set();
