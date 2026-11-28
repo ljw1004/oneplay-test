@@ -1,0 +1,53 @@
+name: Publish demo music catalog
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'Music/**'
+      - 'credits.txt'
+      - 'scripts/build-demo-music-index.mjs'
+      - '.github/workflows/publish-demo-music.yml'
+  workflow_dispatch:
+
+# Resolve main inside the concurrency group so an older rerun publishes current media.
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the generator
+        id: source
+        uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Build the catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MEDIA_COMMIT: ${{ steps.source.outputs.commit }}
+        run: node scripts/build-demo-music-index.mjs "$MEDIA_COMMIT" _site/music/index.json
+      - name: Upload the catalog
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4
